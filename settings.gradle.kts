@@ -43,17 +43,15 @@ plugins {
 
 android {
     compileSdk {
-        version = release(37) {
-            minorApiLevel = 0
-        }
+        version = release(36)
     }
     minSdk {
         version = release(29)
     }
     targetSdk {
-        version = release(37)
+        version = release(36)
     }
-    buildToolsVersion = "37.0.0"
+    buildToolsVersion = "36.0.0"
 }
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
