@@ -35,49 +35,31 @@ jobs:
       - name: Build release APK
         run: ./gradlew --no-daemon app:assembleRelease
 
-      - name: Check signing secrets
+      - name: Sign APK when signing secrets are configured, otherwise keep unsigned APK
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
           ALIAS: ${{ secrets.ALIAS }}
           KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          for name in SIGNING_KEY ALIAS KEY_STORE_PASSWORD KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Required repository secret $name is missing or empty"
-              exit 1
-            fi
-          done
-
-      - name: Decode and validate keystore
-        env:
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-          ALIAS: ${{ secrets.ALIAS }}
-          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
-        run: |
-          KEYSTORE="$RUNNER_TEMP/signing-key.jks"
-          printf '%s' "$SIGNING_KEY" | base64 --decode > "$KEYSTORE"
-          test -s "$KEYSTORE"
-          keytool -list -keystore "$KEYSTORE" -storepass "$KEY_STORE_PASSWORD" -alias "$ALIAS"
-          echo "KEYSTORE_PATH=$KEYSTORE" >> "$GITHUB_ENV"
-
-      - name: Sign and verify APK
-        env:
-          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          ALIAS: ${{ secrets.ALIAS }}
         run: |
           APK="app/build/outputs/apk/release/app-release.apk"
+          OUT="app/build/outputs/apk/release/Demo.apk"
           test -f "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
-            --ks "$KEYSTORE_PATH" \
-            --ks-key-alias "$ALIAS" \
-            --ks-pass env:KEY_STORE_PASSWORD \
-            --key-pass env:KEY_PASSWORD \
-            --out app/build/outputs/apk/release/Demo.apk "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/release/Demo.apk
 
-      - name: Upload signed APK
+          if [ -n "$SIGNING_KEY" ] && [ -n "$ALIAS" ] && [ -n "$KEY_STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            KEYSTORE="$RUNNER_TEMP/signing-key.jks"
+            printf '%s' "$SIGNING_KEY" | base64 --decode > "$KEYSTORE"
+            test -s "$KEYSTORE"
+            keytool -list -keystore "$KEYSTORE" -storepass "$KEY_STORE_PASSWORD" -alias "$ALIAS"
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign               --ks "$KEYSTORE"               --ks-key-alias "$ALIAS"               --ks-pass env:KEY_STORE_PASSWORD               --key-pass env:KEY_PASSWORD               --out "$OUT" "$APK"
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$OUT"
+            echo "APK signed and verified."
+          else
+            cp "$APK" "$OUT"
+            echo "::warning::Signing secrets are not configured. Artifact is an unsigned APK."
+          fi
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Demo-apk
