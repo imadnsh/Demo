@@ -61,6 +61,7 @@ jobs:
 
       - name: Sign and verify APK
         env:
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           ALIAS: ${{ secrets.ALIAS }}
         run: |
@@ -73,10 +74,6 @@ jobs:
             --key-pass env:KEY_PASSWORD \
             --out app/build/outputs/apk/release/Demo.apk "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/release/Demo.apk
-        env:
-          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          ALIAS: ${{ secrets.ALIAS }}
 
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
