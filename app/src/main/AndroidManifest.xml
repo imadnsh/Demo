@@ -16,36 +16,26 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <!-- Classic isolated service: forked from zygote, inherits AID_READPROC,
-             runs the wide cross-process mount scan (Privisolated technique). -->
         <service
             android:name=".DemoProbeService"
             android:isolatedProcess="true" />
 
-        <!-- Native isolated service: on Android 17 this routes to zygote_next and
-             runs in init's GLOBAL mount namespace (ZygoteNextProbe technique).
-             The nativeService attribute is ignored on pre-17 platforms. -->
+        <!-- android:nativeService is not defined by the installed API 36 SDK.
+             Keep this service as a standard isolated service for SDK 36 builds. -->
         <service
             android:name=".NativeProbeService"
-            android:isolatedProcess="true"
-            android:nativeService="true" />
+            android:isolatedProcess="true" />
 
-        <!-- Sepolicy probe: forked from the app zygote (android:zygotePreloadName on
-             <application> above), which must itself be able to query and check SELinux
-             access to transition into this service's restricted context: a vantage point
-             an ordinary untrusted app does not have (DirtySepolicy technique). -->
         <service
             android:name=".SepolicyProbeService"
             android:isolatedProcess="true"
             android:useAppZygote="true" />
 
-        <!-- Share exported report/log files from cacheDir. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
